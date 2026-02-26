@@ -1,0 +1,204 @@
+---
+title: "Assignment1"
+author: "Damilola Onietan"
+format: pdf
+editor: visual
+---
+
+Calling tidyverse and diplyr
+
+```{r}
+library(tidyverse)
+library(dplyr)
+library(haven)
+```
+
+Importing a csv file called avengers
+
+```{r}
+avengers <- read_csv("avengers.csv")
+```
+
+displaying the first six rows of the
+
+```{r}
+view(avengers)
+```
+
+total number of missing values
+
+```{r}
+sum(is.na(avengers))
+```
+
+To view missing values per column
+
+```{r}
+colSums(is.na(avengers))
+```
+
+Creating a cleaned data set without missing values with a new variable named CombatEffectiness which is the sum of agility, speed, strength and willpower
+
+```{r}
+clean_avengers <- avengers %>%
+  na.omit(avengers) %>% 
+  mutate(CombatEffectiveness=(agility+speed+strength+willpower))
+```
+
+To view the new cleaned data set
+
+```{r}
+View(clean_avengers)
+```
+
+creating data to be exported/saved as csv and SPSS format that did not have a superpower and have died
+
+```{r}
+clean_avengers1 <- clean_avengers%>%
+  filter(superpower=="no"& died=="yes")
+```
+
+Exporting to CSV format
+
+```{r}
+write.csv(clean_avengers1,"clean_avengers1",row.names = FALSE,na="")
+```
+
+Exporting to SPSS
+
+```{r}
+write_sav(clean_avengers1,"clean_avengers1.sav")
+```
+
+summary stats
+
+```{r}
+summary_stats <-clean_avengers1%>%
+  summarise(
+    N = n(),                                              
+    
+    avg_combat = mean(CombatEffectiveness, na.rm = TRUE),
+    sd_combat = sd(CombatEffectiveness, na.rm = TRUE),  
+    min_combat = min(CombatEffectiveness, na.rm = TRUE),  
+    max_combat = max(CombatEffectiveness, na.rm = TRUE),  
+    
+    avg_kills = mean(kills, na.rm = TRUE),                
+    sd_kills = sd(kills, na.rm = TRUE),                 
+    min_kills = min(kills, na.rm = TRUE),             
+    max_kills = max(kills, na.rm = TRUE),             
+    
+    avg_injuries = mean(injuries, na.rm = TRUE),          
+    sd_injuries = sd(injuries, na.rm = TRUE),             
+    min_injuries = min(injuries, na.rm = TRUE),         
+    max_injuries = max(injuries, na.rm = TRUE))
+
+```
+
+To view the summary stats
+
+```{r}
+print(summary_stats)
+
+```
+
+Group by battlefield location
+
+```{r}
+location_group <- clean_avengers1 %>%
+  group_by(north_south) %>%                               
+  summarise(
+    N = n(),                                              
+    
+    avg_combat = mean(CombatEffectiveness, na.rm = TRUE), 
+    sd_combat = sd(CombatEffectiveness, na.rm = TRUE),    
+    min_combat = min(CombatEffectiveness, na.rm = TRUE),  
+    max_combat = max(CombatEffectiveness, na.rm = TRUE),  
+    
+    avg_kills = mean(kills, na.rm = TRUE),                
+    sd_kills = sd(kills, na.rm = TRUE),                   
+    min_kills = min(kills, na.rm = TRUE),                 
+    max_kills = max(kills, na.rm = TRUE),                 
+    
+    avg_injuries = mean(injuries, na.rm = TRUE),          
+    sd_injuries = sd(injuries, na.rm = TRUE),             
+    min_injuries = min(injuries, na.rm = TRUE),         
+    max_injuries = max(injuries, na.rm = TRUE))
+```
+
+Print the data by location to view
+
+```{r}
+print(location_group)
+
+```
+
+To calculate the erroneous model
+
+```{r}
+error_sum <- clean_avengers1 %>%
+summarise(
+  avg_combat = mean(CombatEffectiveness, na.rm = TRUE),
+  sd_combat = sd(CombatEffectiveness, na.rm = TRUE),
+  cv_combat = (sd_combat / avg_combat),
+  
+  avg_kills = mean(kills, na.rm = TRUE),
+  sd_kills = sd(kills, na.rm = TRUE),
+  cv_kills = (sd_kills / avg_kills),
+  
+  avg_injuries = mean(injuries, na.rm = TRUE),
+  sd_injuries = sd(injuries, na.rm = TRUE),
+  cv_injuries = (sd_injuries / avg_injuries))
+```
+
+This R code finds which variable has the highest coefficient of variation (CV) among
+
+```{r}
+ cv <- c(Combat = error_sum$cv_combat,
+            Kills = error_sum$cv_kills,
+            Injuries = error_sum$cv_injuries)
+cv[which.max(cv)]
+```
+
+power analysis of two- sided t test
+
+```{r}
+library(pwr)
+```
+
+```{r}
+pwr.t.test(d=0.2,power=0.8,sig.level=0.05,type="two.sample",alternative="two.sided")
+```
+
+to Confirm No Difference:
+
+```{r}
+library(TOSTER)
+```
+
+```{r}
+power_t_TOST(
+  low_eqbound = -0.2,
+  high_eqbound = 0.2,
+  alpha = 0.05,
+  power = 0.80)
+```
+
+To load the package effect size
+
+```{r}
+library(effectsize)
+```
+
+convert a t-value to Cohen’s d (effect size)
+
+```{r}
+t_to_d(4.25, df_error = 812-2, paired = FALSE) 
+```
+
+Description of Qualitative Cohen’s d label
+
+```{r}
+cohen.ES(test = "t", size = "small")  
+cohen.ES(test = "t", size = "medium") 
+cohen.ES(test = "t", size = "large")
+```
